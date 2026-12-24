@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
 <meta charset="UTF-8">
-<meta name="build" content="0d357b556de4">
+<meta name="build" content="71585475da91">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#7cb342">
 <title>Tranh Bờ Ruộng – Đấu Trí Hai Người</title>
@@ -686,6 +686,8 @@ function pickMove(B, on, w, lvl, rnd) {
   let best = [], bv = 99; for (const e of free) { const g = giveaway(B, on, e, w); if (g < bv) { bv = g; best = [e]; } else if (g === bv) best.push(e); } return any(best);
 }
 /*END*/
+// Cụ Rùa khó dần: tính kỹ khi còn ít bờ (4 → 11), thỉnh thoảng lỡ tay (16% → 6%). Chú Cò cũng lỡ tay đôi chút.
+function rivalMove() { const L = lvl(), j = LV % 8; if (L === 1 && Math.random() < 0.13 - j * 0.01) return pickMove(B, on, w8, 0, Math.random); if (L < 2) return pickMove(B, on, w8, L, Math.random); if (Math.random() < [.16, .14, .12, .1, .09, .08, .1, .06][j]) return pickMove(B, on, w8, 0, Math.random); return on.filter(v => !v).length <= [4, 5, 6, 7, 8, 9, 9, 11][j] ? solveEnd(B, on, w8) : pickMove(B, on, w8, 1, Math.random); }
 const RIV = [['🐃', 'Bác Trâu', 'đang tập chơi'], ['🦩', 'Chú Cò', 'nhanh mắt'], ['🐢', 'Cụ Rùa', 'nghĩ rất sâu']];
 const SZ = [[2, 2], [2, 3], [3, 3], [3, 3], [3, 3], [3, 4], [3, 4], [4, 4], [3, 3], [3, 3], [3, 4], [3, 4], [4, 4], [4, 4], [4, 5], [4, 5], [3, 3], [3, 3], [3, 4], [3, 4], [4, 4], [4, 4], [4, 5], [5, 5]];
 let two = null, B = null, on = [], own = [], w8 = [], grow = [], born = [], turn = 0, sc = [0, 0], S = 50, OX = 0, OY = 0, CR = 0, CC = 0, flip = false, hov = -1, press = false, last = -1, think = 0, over = false, hintE = -1, says = '';
@@ -770,7 +772,7 @@ const GAME = {
   action(a, el) { if (a === 'two') { const s = +el.dataset.s; two = [s, s + (s === 3 ? 0 : 1)]; if (ctlMode !== 'camera' || !camReady) ctlMode = 'mouse'; beginPlay(); return; } stdAction(a, el); },
   pauseExtra: stdPause, start() { startLevel(two ? 0 : GAME.sel || 0); if (two) banner = { text: 'Đấu 2 người', t: 0 }; }, resize: layout,
   down(x, y) { if (!mine()) return; press = true; hov = near(x, y); }, move(x, y) { if (B) hov = mine() ? near(x, y) : -1; }, up(x, y) { if (!press) return; press = false; if (!mine()) return; const e = near(x, y); if (e >= 0) play(e); },
-  update(dt) { if (!B) return; stdUpdate(dt); for (let k = 0; k < own.length; k++) if (own[k] >= 0) grow[k] = Math.min(1, grow[k] + dt * 1.3); for (let e = 0; e < born.length; e++) born[e] = Math.max(0, born[e] - dt * 4); if (app === 'play' && !two && !over && turn === 1) { think -= dt; if (think <= 0) play(pickMove(B, on, w8, lvl(), Math.random)); } }, draw,
+  update(dt) { if (!B) return; stdUpdate(dt); for (let k = 0; k < own.length; k++) if (own[k] >= 0) grow[k] = Math.min(1, grow[k] + dt * 1.3); for (let e = 0; e < born.length; e++) born[e] = Math.max(0, born[e] - dt * 4); if (app === 'play' && !two && !over && turn === 1) { think -= dt; if (think <= 0) play(rivalMove()); } }, draw,
   music(s, t) { const k = s % 32, m = [67, 0, 69, 0, 72, 0, 0, 74, 72, 0, 69, 0, 67, 0, 0, 0, 64, 0, 67, 0, 69, 0, 0, 72, 69, 0, 67, 0, 62, 0, 0, 0][k]; if (m && (s >> 5) % 2 === 0) osc('sine', mf(m), t, 0.5, 0.05, { dest: musicBus, attack: 0.05 }); if (k % 8 === 0) pluck(mf([43, 48, 50, 45][k / 8]), t, 1, 0.1, musicBus); if (k % 4 === 2) nz(t, 0.05, 0.015, { type: 'highpass', f0: 5000, dest: musicBus }); }
 };
 window.__g = { load: startLevel, get s() { return { LV, turn, sc, over, won, left: on.filter(v => !v).length, w: w8.reduce((a, b) => a + b, 0) }; }, best() { play(pickMove(B, on, w8, 2, Math.random)); } };
