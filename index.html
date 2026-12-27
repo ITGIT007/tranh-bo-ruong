@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
 <meta charset="UTF-8">
-<meta name="build" content="694ef0ea0f18">
+<meta name="build" content="8b57c8887fbb">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#7cb342">
 <title>Tranh Bờ Ruộng – Đấu Trí Hai Người</title>
@@ -424,6 +424,8 @@ function drawHandCursor(c) {
   c.strokeStyle = ptr.down ? '#ff5252' : '#fff'; c.beginPath(); c.arc(ptr.x, ptr.y, ptr.down ? r * 0.7 : r, 0, TAU); c.stroke(); c.fillStyle = ptr.down ? 'rgba(255,82,82,0.5)' : 'rgba(255,255,255,0.25)'; c.fill();
   c.fillStyle = '#fff'; c.beginPath(); c.arc(ptr.x, ptr.y, 3 * U, 0, TAU); c.fill(); c.restore();
 }
+// chạm sát mép: chặn cử chỉ vuốt quay lại của Safari để không bị thoát khỏi game
+canvas.addEventListener('touchstart', e => { const x = e.touches[0] ? e.touches[0].clientX : 99; if (app === 'play' && e.cancelable && (x < 44 || x > W - 44)) e.preventDefault(); }, { passive: false });
 canvas.addEventListener('pointerdown', e => { audio(); startMusic(); if (ctlMode !== 'mouse' || app !== 'play') return; canvas.setPointerCapture && canvas.setPointerCapture(e.pointerId); ptr.x = e.clientX; ptr.y = e.clientY; ptr.down = true; GAME.down && GAME.down(e.clientX, e.clientY, false, e); });
 canvas.addEventListener('pointermove', e => { if (ctlMode !== 'mouse') return; ptr.x = e.clientX; ptr.y = e.clientY; if (app === 'play') GAME.move && GAME.move(e.clientX, e.clientY, false, e); });
 canvas.addEventListener('pointerup', e => { if (ctlMode !== 'mouse') return; ptr.down = false; if (app === 'play') GAME.up && GAME.up(e.clientX, e.clientY, false, e); });
@@ -650,7 +652,7 @@ function boot() { if (!document.fullscreenEnabled) document.body.classList.add('
 /* ===== PHẦN DÙNG CHUNG CHO GAME CÓ MÀN (bật bằng "STD": "<id>" trong meta.json) =====
    Game cần có: STDG = { n, zone(i), setup(i), hud(), title, sub, how, unit, icon } và GAME */
 const prog = loadLS('tbrg_prog', { stars: {}, best: {} });
-let LV = 0, startT = 0, banner = null, parts = [], won = false, runId = 0, bgC = null, bgKey = '';
+let LV = 0, startT = 0, banner = null, parts = [], won = false, runId = 0, bgC = null, bgOne = null, bgKey = '';
 const unlocked = i => kitUnlocked(prog.stars, i);
 const inR = (r, x, y, p) => { p = p || 0; return x >= r.x - p && x <= r.x + r.w + p && y >= r.y - p && y <= r.y + r.h + p; };
 const shuf = (a, R) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor((R || Math.random)() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -683,7 +685,7 @@ function stdUpdate(dt) { if (banner) { banner.t += dt; if (banner.t > 2.2) banne
 function burst(x, y, cols, n, sp) { for (let i = 0; i < (n || 22); i++) { const a = rand(0, TAU), v = rand(60, 240) * (sp || 1) * Math.max(U, 0.7); parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 90 * U, life: rand(0.5, 1.1), col: cols[i % cols.length], r: rand(2, 5) * Math.max(U, 0.7) }); } }
 function stdTop(c) { for (const p of parts) { c.globalAlpha = clamp(p.life * 2, 0, 1); c.fillStyle = p.col; c.beginPath(); c.arc(p.x, p.y, p.r, 0, TAU); c.fill(); } c.globalAlpha = 1; if (banner) drawBanner(c, banner.text, clamp(Math.min(banner.t * 3, (2.2 - banner.t) * 2), 0, 1)); }
 /* nền tĩnh vẽ một lần */
-function bgDraw(c, key, f) { const k = key + '|' + W + '|' + H + '|' + DPR; if (!bgC || bgKey !== k) { bgC = mkCanvas(W * DPR, H * DPR); bgKey = k; const g = bgC.getContext('2d'); g.scale(DPR, DPR); f(g); } c.drawImage(bgC, 0, 0, W, H); }
+function bgDraw(c, key, f) { const k = key + '|' + W + '|' + H + '|' + DPR; if (!bgC || bgKey !== k) { bgC = bgOne = bgOne || mkCanvas(1, 1); bgC.width = Math.ceil(W * DPR); bgC.height = Math.ceil(H * DPR); bgKey = k; /* dùng lại một tấm nền, khỏi đầy bộ nhớ điện thoại */ const g = bgC.getContext('2d'); g.scale(DPR, DPR); f(g); } c.drawImage(bgC, 0, 0, W, H); }
 /* chữ tự co cho vừa bề ngang max */
 function txt(c, s, x, y, px, col, o) { o = o || {}; const w = o.w || 700; c.textAlign = o.al || 'center'; c.textBaseline = o.bl || 'middle'; const f = p => { c.font = `${w} ${p}px "Segoe UI", sans-serif`; }; f(px); if (o.max) { const m = c.measureText(s).width; if (m > o.max) f(Math.max(8, px * o.max / m)); } if (o.st) { c.lineJoin = 'round'; c.lineWidth = o.sw || px * 0.18; c.strokeStyle = o.st; c.strokeText(s, x, y); } c.fillStyle = col; c.fillText(s, x, y); }
 function wrapT(c, s, x, y, px, col, max, lh, o) { c.font = `${(o && o.w) || 700} ${px}px "Segoe UI", sans-serif`; const out = []; let l = ''; for (const w of s.split(' ')) { const t = l ? l + ' ' + w : w; if (c.measureText(t).width > max && l) { out.push(l); l = w; } else l = t; } out.push(l); const y0 = y - (out.length - 1) * lh / 2; out.forEach((t, i) => txt(c, t, x, y0 + i * lh, px, col, o)); return out.length; }
@@ -748,7 +750,7 @@ function endGame() {
 
 /* ---------------- bố cục ---------------- */
 function layout() {
-  if (!B) return; const top = hudBottom(8), land = W > H * 1.05; flip = !land && B.C > B.R ? true : false; CR = flip ? B.C : B.R; CC = flip ? B.R : B.C; const pw = land ? Math.min(W * 0.2, 230 * U + 40) : 0, ph = land ? 0 : 74, aw = W - pw * 2 - 50, ah = H - top - ph - 46; S = Math.min(aw / CC, ah / CR, 150); OX = W / 2 - S * CC / 2; OY = top + ph + 20 + (ah - S * CR) / 2 * (land ? 1 : 0.6); STDG.pn = land ? [{ x: 14, y: H / 2 - 80, w: pw - 10, h: 170 }, { x: W - pw - 4, y: H / 2 - 80, w: pw - 10, h: 170 }] : [{ x: 10, y: top, w: W / 2 - 15, h: 62 }, { x: W / 2 + 5, y: top, w: W / 2 - 15, h: 62 }]; STDG.land = land; bgC = null;
+  if (!B) return; const top = hudBottom(8), land = W > H * 1.05; flip = !land && B.C > B.R ? true : false; CR = flip ? B.C : B.R; CC = flip ? B.R : B.C; const pw = land ? Math.min(W * 0.2, 230 * U + 40) : 0, ph = land ? 0 : 74, aw = W - pw * 2 - (land ? 50 : 76), ah = H - top - ph - 46; S = Math.min(aw / CC, ah / CR, 150); OX = W / 2 - S * CC / 2; OY = top + ph + 20 + (ah - S * CR) / 2 * (land ? 1 : 0.6); STDG.pn = land ? [{ x: 14, y: H / 2 - 80, w: pw - 10, h: 170 }, { x: W - pw - 4, y: H / 2 - 80, w: pw - 10, h: 170 }] : [{ x: 10, y: top, w: W / 2 - 15, h: 62 }, { x: W / 2 + 5, y: top, w: W / 2 - 15, h: 62 }]; STDG.land = land; bgC = null;
 }
 const P = (r, c) => flip ? [OX + r * S, OY + c * S] : [OX + c * S, OY + r * S];
 function seg(e) { let r, c; if (e < B.NH) { r = Math.floor(e / B.C); c = e % B.C; return [...P(r, c), ...P(r, c + 1)]; } e -= B.NH; r = Math.floor(e / (B.C + 1)); c = e % (B.C + 1); return [...P(r, c), ...P(r + 1, c)]; }
@@ -767,10 +769,17 @@ function buildBg(g) {
   const deco = (x, y, s) => { if (x > x0 - s && x < x0 + w + s && y > y0 - s && y < y0 + h + s) return; for (const p of STDG.pn) if (x > p.x - s && x < p.x + p.w + s && y > p.y - s && y < p.y + p.h + s) return; g.fillStyle = 'rgba(20,40,8,.3)'; g.beginPath(); g.ellipse(x + 5, y + 8, s, s * 0.8, 0, 0, TAU); g.fill(); for (let q = 0; q < 9; q++) { const a = q / 9 * TAU; g.fillStyle = ['#33691e', '#3f7a24', '#4c8a2c'][q % 3]; g.beginPath(); g.arc(x + Math.cos(a) * s * 0.5, y + Math.sin(a) * s * 0.5, s * 0.5, 0, TAU); g.fill(); } g.fillStyle = 'rgba(190,225,110,.35)'; g.beginPath(); g.arc(x - s * 0.25, y - s * 0.3, s * 0.4, 0, TAU); g.fill(); };
   for (let i = 0; i < 26; i++) deco(R() * W, hudBottom(20) + R() * H, 14 + R() * 20);
 }
+/* lúa vẽ sẵn 12 nhịp đung đưa, bờ và cọc vẽ sẵn một lớp: điện thoại không phải vẽ lại hàng nghìn nét mỗi khung hình */
+const NF = 12, RS = {}; let RK = '', LAY = null, LK = '';
+function riceS(o, f) { const q = Math.min(DPR, 2), key = Math.round(S * 10) + '|' + q; if (key !== RK) { for (const k in RS) { RS[k].width = RS[k].height = 1; delete RS[k]; } RK = key; } const id = o * NF + f; if (RS[id]) return RS[id]; const s = S * 0.86, cv = RS[id] = mkCanvas(s * q, s * q), g = cv.getContext('2d'); g.scale(q, q); ricePlants(g, o, s / 2, s / 2, s, 1, f / NF * TAU); return cv; }
+function layer(c) { const key = on.map((v, e) => v && born[e] <= 0 ? 1 : 0).join('') + last + '|' + LV + '|' + [OX, OY, S, DPR, W, H, flip].join(); const m = 14, w = CC * S + m * 2, h = CR * S + m * 2; if (key !== LK) { LK = key; LAY = LAY || mkCanvas(1, 1); LAY.width = Math.ceil(w * DPR); LAY.height = Math.ceil(h * DPR); const g = LAY.getContext('2d'); g.scale(DPR, DPR); g.translate(m - OX, m - OY); for (let e = 0; e < B.NE; e++) if (on[e] && born[e] <= 0) bank(g, e, 0.95); } c.drawImage(LAY, OX - m, OY - m, LAY.width / DPR, LAY.height / DPR); }
 function rice(c, k, t) {
-  const o = own[k], [cx, cy] = cen(k), s = S * 0.86, G = ease(clamp(grow[k], 0, 1)); c.save(); c.beginPath(); c.rect(cx - s / 2, cy - s / 2, s, s); c.clip(); const wg = c.createLinearGradient(cx, cy - s / 2, cx, cy + s / 2); if (o) { wg.addColorStop(0, '#d9a93a'); wg.addColorStop(1, '#a9771c'); } else { wg.addColorStop(0, '#6aa7a0'); wg.addColorStop(1, '#3f7d5c'); } c.globalAlpha = G; c.fillStyle = wg; c.fillRect(cx - s / 2, cy - s / 2, s, s); c.globalAlpha = 1;
-  const n = 6; for (let r = 0; r < n; r++) for (let q = 0; q < n; q++) { const x = cx - s / 2 + (q + 0.5 + (r % 2 ? 0.2 : -0.1)) * s / n, y = cy - s / 2 + (r + 0.95) * s / n, h = s * 0.19 * G, sw = Math.sin(t * 1.8 + x * 0.05 + y * 0.03) * s * 0.018; c.lineWidth = Math.max(1.2, s * 0.018); for (const d of [-1, 0, 1]) { c.strokeStyle = o ? ['#8d6710', '#e6b422', '#ffdf6b'][d + 1] : ['#2e6b22', '#58a532', '#8fd14f'][d + 1]; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + d * s * 0.015, y - h * 0.6, x + d * s * 0.045 + sw, y - h); c.stroke(); if (o && G > 0.8) { c.fillStyle = '#ffe58a'; c.beginPath(); c.ellipse(x + d * s * 0.05 + sw, y - h * 0.93, s * 0.011, s * 0.024, d * 0.5, 0, TAU); c.fill(); } } } c.restore();
+  const o = own[k], [cx, cy] = cen(k), s = S * 0.86, G = ease(clamp(grow[k], 0, 1)); if (G >= 1) c.drawImage(riceS(o, Math.floor(((t * 1.8 / TAU + k * 0.17) % 1) * NF)), cx - s / 2, cy - s / 2, s, s); else ricePlants(c, o, cx, cy, s, G, t * 1.8 + k * 0.17 * TAU);
   if (G > 0.6) { const e = names()[o][0], r = S * 0.2; c.fillStyle = o ? 'rgba(255,236,170,.92)' : 'rgba(230,250,205,.92)'; c.beginPath(); c.arc(cx, cy, r, 0, TAU); c.fill(); c.strokeStyle = o ? '#8d6710' : '#2e6b22'; c.lineWidth = 2; c.stroke(); txt(c, e, cx, cy + 1, r * 1.2, '#000'); }
+}
+function ricePlants(c, o, cx, cy, s, G, ph) {
+  c.save(); c.beginPath(); c.rect(cx - s / 2, cy - s / 2, s, s); c.clip(); const wg = c.createLinearGradient(cx, cy - s / 2, cx, cy + s / 2); if (o) { wg.addColorStop(0, '#d9a93a'); wg.addColorStop(1, '#a9771c'); } else { wg.addColorStop(0, '#6aa7a0'); wg.addColorStop(1, '#3f7d5c'); } c.globalAlpha = G; c.fillStyle = wg; c.fillRect(cx - s / 2, cy - s / 2, s, s); c.globalAlpha = 1;
+  const n = 6; for (let r = 0; r < n; r++) for (let q = 0; q < n; q++) { const x = cx - s / 2 + (q + 0.5 + (r % 2 ? 0.2 : -0.1)) * s / n, y = cy - s / 2 + (r + 0.95) * s / n, h = s * 0.19 * G, sw = Math.sin(ph + (x - cx) * 0.05 + (y - cy) * 0.03) * s * 0.018; c.lineWidth = Math.max(1.2, s * 0.018); for (const d of [-1, 0, 1]) { c.strokeStyle = o ? ['#8d6710', '#e6b422', '#ffdf6b'][d + 1] : ['#2e6b22', '#58a532', '#8fd14f'][d + 1]; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + d * s * 0.015, y - h * 0.6, x + d * s * 0.045 + sw, y - h); c.stroke(); if (o && G > 0.8) { c.fillStyle = '#ffe58a'; c.beginPath(); c.ellipse(x + d * s * 0.05 + sw, y - h * 0.93, s * 0.011, s * 0.024, d * 0.5, 0, TAU); c.fill(); } } } c.restore();
 }
 function bank(c, e, a, col) { const [ax, ay, bx, by] = seg(e), hz = ay === by, wd = Math.max(7, S * 0.13), L = S * a, x = (ax + bx) / 2 - (hz ? L / 2 : wd / 2), y = (ay + by) / 2 - (hz ? wd / 2 : L / 2), ww = hz ? L : wd, hh = hz ? wd : L; if (col) { c.fillStyle = col; roundRect(c, x, y, ww, hh, wd / 2); c.fill(); return; }
   c.fillStyle = 'rgba(25,12,3,.45)'; roundRect(c, x + 2, y + 4, ww, hh, wd / 2); c.fill(); const g = hz ? c.createLinearGradient(0, y, 0, y + hh) : c.createLinearGradient(x, 0, x + ww, 0); g.addColorStop(0, '#c89d62'); g.addColorStop(0.5, '#a0743f'); g.addColorStop(1, '#6b4a24'); c.fillStyle = g; roundRect(c, x, y, ww, hh, wd / 2); c.fill();
@@ -784,9 +793,9 @@ function panel(c, k, t) {
 function draw(c, t) {
   if (!B) { c.fillStyle = '#7cb342'; c.fillRect(0, 0, W, H); return; } bgDraw(c, 'r' + LV + B.R + B.C, buildBg);
   for (let k = 0; k < own.length; k++) { if (own[k] >= 0) rice(c, k, t); if (w8[k] === 2) { const [x, y] = cen(k), d = own[k] >= 0 ? S * 0.27 : 0; txt(c, '🌟', x + d, y - d, S * (d ? 0.22 : 0.34 + Math.sin(t * 3 + k) * 0.02), '#000'); } }
-  for (let e = 0; e < B.NE; e++) if (!on[e]) { const [ax, ay, bx, by] = seg(e); c.setLineDash([5, 7]); c.strokeStyle = 'rgba(255,240,200,.42)'; c.lineWidth = 2; c.beginPath(); c.moveTo(ax, ay); c.lineTo(bx, by); c.stroke(); c.setLineDash([]); }
+  c.setLineDash([5, 7]); c.strokeStyle = 'rgba(255,240,200,.42)'; c.lineWidth = 2; c.beginPath(); for (let e = 0; e < B.NE; e++) if (!on[e]) { const [ax, ay, bx, by] = seg(e); c.moveTo(ax, ay); c.lineTo(bx, by); } c.stroke(); c.setLineDash([]);
   if (hov >= 0 && mine()) bank(c, hov, 0.86, turn ? 'rgba(255,213,79,.85)' : 'rgba(197,235,130,.85)'); if (hintE >= 0) bank(c, hintE, 0.86, `rgba(255,235,59,${0.55 + Math.sin(t * 7) * 0.4})`);
-  for (let e = 0; e < B.NE; e++) if (on[e]) bank(c, e, 0.95 * ease(clamp(1.2 - born[e], 0.15, 1)));
+  layer(c); for (let e = 0; e < B.NE; e++) if (on[e] && born[e] > 0) bank(c, e, 0.95 * ease(clamp(1.2 - born[e], 0.15, 1)));
   for (let r = 0; r <= B.R; r++) for (let q = 0; q <= B.C; q++) { const [x, y] = P(r, q), s = Math.max(5, S * 0.075); c.fillStyle = 'rgba(20,10,0,.4)'; c.beginPath(); c.arc(x + 2, y + 3, s, 0, TAU); c.fill(); const g = c.createRadialGradient(x - s * 0.3, y - s * 0.3, 1, x, y, s); g.addColorStop(0, '#fff2c2'); g.addColorStop(1, '#b98f3e'); c.fillStyle = g; c.beginPath(); c.arc(x, y, s, 0, TAU); c.fill(); c.strokeStyle = '#5b3f12'; c.lineWidth = 1.5; c.stroke(); c.beginPath(); c.arc(x, y, s * 0.4, 0, TAU); c.stroke(); }
   panel(c, 0, t); panel(c, 1, t); stdTop(c);
 }
