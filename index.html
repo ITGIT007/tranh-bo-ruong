@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
 <meta charset="UTF-8">
-<meta name="build" content="c586a9281d97">
+<meta name="build" content="697735a5ae7b">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#7cb342">
 <title>Tranh Bờ Ruộng – Đấu Trí Với 12 Con Giáp</title>
@@ -887,6 +887,18 @@ function rivalMove() { const L = lvl(), j = LV % 8; if (L === 1 && Math.random()
 const RIV = [['🐭', 'Chuột Tý'], ['🐃', 'Trâu Sửu'], ['🐯', 'Hổ Dần'], ['🐱', 'Mèo Mão'], ['🐲', 'Rồng Thìn'], ['🐍', 'Rắn Tỵ'], ['🐴', 'Ngựa Ngọ'], ['🐐', 'Dê Mùi'], ['🐵', 'Khỉ Thân'], ['🐔', 'Gà Dậu'], ['🐶', 'Chó Tuất'], ['🐷', 'Lợn Hợi']], riv = i => RIV[Math.floor(i / 2)];
 const SZ = [[2, 2], [2, 3], [3, 3], [3, 3], [3, 3], [3, 4], [3, 4], [4, 4], [3, 3], [3, 3], [3, 4], [3, 4], [4, 4], [4, 4], [4, 5], [4, 5], [3, 3], [3, 3], [3, 4], [3, 4], [4, 4], [4, 4], [4, 5], [5, 5]];
 let two = null, B = null, on = [], own = [], w8 = [], grow = [], born = [], turn = 0, sc = [0, 0], S = 50, OX = 0, OY = 0, CR = 0, CC = 0, flip = false, hov = -1, press = false, last = -1, think = 0, over = false, hintE = -1;
+/* Máy tính bảng: màn lớn nên mỗi tấm vẽ nặng gấp 2-3 lần điện thoại. Giới hạn tổng số điểm ảnh (từng bị văng thì giảm thêm) để trình duyệt không đóng trang. */
+if (navigator.maxTouchPoints > 0) try {
+  const d0 = Object.getOwnPropertyDescriptor(window, 'devicePixelRatio'), real = d0 && d0.get ? () => d0.get.call(window) : () => 1; let lite = false;
+  try { lite = Date.now() - (+localStorage.getItem('apf_lite_' + (location.pathname.split('/').filter(Boolean)[0] || 'home')) || 0) < 14 * 864e5; } catch (e) { }
+  Object.defineProperty(window, 'devicePixelRatio', { configurable: true, get: () => Math.min(real(), Math.max(1, Math.sqrt((lite ? 2e6 : 3e6) / Math.max(1, innerWidth * innerHeight)))) });
+} catch (e) { }
+/* Biểu tượng vẽ sẵn một lần rồi phóng to thu nhỏ. Đổi cỡ chữ ở từng khung hình sẽ tạo phông mới liên tục, đầy bộ nhớ dần. */
+const ES = {}; let PS = null;
+function emo(c, e, x, y, px, base) { const k = e + '|' + Math.round(base) + '|' + DPR, b = Math.ceil(base * 1.5); let cv = ES[k]; if (!cv) { cv = ES[k] = mkCanvas(b * DPR, b * DPR); const g = cv.getContext('2d'); g.scale(DPR, DPR); txt(g, e, b / 2, b / 2, Math.round(base), '#000'); } const s = b * px / base; c.drawImage(cv, x - s / 2, y - s / 2, s, s); }
+function dropSprites() { for (const k in ES) { ES[k].width = ES[k].height = 1; delete ES[k]; } if (PS) PS.width = PS.height = 1; PS = null; }
+// cọc tre: vẽ sẵn một cái, dùng cho mọi góc ruộng
+function post(c, x, y) { const s = Math.max(5, S * 0.075), h = Math.ceil(s + 6); if (!PS) { PS = mkCanvas(h * 2 * DPR, h * 2 * DPR); const g = PS.getContext('2d'); g.scale(DPR, DPR); g.translate(h, h); g.fillStyle = 'rgba(20,10,0,.4)'; g.beginPath(); g.arc(2, 3, s, 0, TAU); g.fill(); const q = g.createRadialGradient(-s * 0.3, -s * 0.3, 1, 0, 0, s); q.addColorStop(0, '#fff2c2'); q.addColorStop(1, '#b98f3e'); g.fillStyle = q; g.beginPath(); g.arc(0, 0, s, 0, TAU); g.fill(); g.strokeStyle = '#5b3f12'; g.lineWidth = 1.5; g.stroke(); g.beginPath(); g.arc(0, 0, s * 0.4, 0, TAU); g.stroke(); } c.drawImage(PS, x - h, y - h, h * 2, h * 2); }
 const lvl = () => two ? -1 : Math.floor(LV / 8);
 const names = () => two ? [['👧', 'Đội Xanh'], ['👦', 'Đội Vàng']] : [['🧑‍🌾', 'Nông dân'], riv(LV)];
 
@@ -914,7 +926,7 @@ function endGame() {
 
 /* ---------------- bố cục ---------------- */
 function layout() {
-  if (!B) return; const top = hudBottom(8), land = W > H * 1.05; flip = !land && B.C > B.R ? true : false; CR = flip ? B.C : B.R; CC = flip ? B.R : B.C; const pw = land ? Math.min(W * 0.2, 230 * U + 40) : 0, ph = land ? 0 : 74, aw = W - pw * 2 - (land ? 50 : 76), ah = H - top - ph - 46; S = Math.min(aw / CC, ah / CR, 150); OX = W / 2 - S * CC / 2; OY = top + ph + 20 + (ah - S * CR) / 2 * (land ? 1 : 0.6); STDG.pn = land ? [{ x: 14, y: H / 2 - 80, w: pw - 10, h: 170 }, { x: W - pw - 4, y: H / 2 - 80, w: pw - 10, h: 170 }] : [{ x: 10, y: top, w: W / 2 - 15, h: 62 }, { x: W / 2 + 5, y: top, w: W / 2 - 15, h: 62 }]; STDG.land = land; bgC = null;
+  if (!B) return; dropSprites(); const top = hudBottom(8), land = W > H * 1.05; flip = !land && B.C > B.R ? true : false; CR = flip ? B.C : B.R; CC = flip ? B.R : B.C; const pw = land ? Math.min(W * 0.2, 230 * U + 40) : 0, ph = land ? 0 : 74, aw = W - pw * 2 - (land ? 50 : 76), ah = H - top - ph - 46; S = Math.min(aw / CC, ah / CR, 150); OX = W / 2 - S * CC / 2; OY = top + ph + 20 + (ah - S * CR) / 2 * (land ? 1 : 0.6); STDG.pn = land ? [{ x: 14, y: H / 2 - 80, w: pw - 10, h: 170 }, { x: W - pw - 4, y: H / 2 - 80, w: pw - 10, h: 170 }] : [{ x: 10, y: top, w: W / 2 - 15, h: 62 }, { x: W / 2 + 5, y: top, w: W / 2 - 15, h: 62 }]; STDG.land = land; bgC = null;
 }
 const P = (r, c) => flip ? [OX + r * S, OY + c * S] : [OX + c * S, OY + r * S];
 function seg(e) { let r, c; if (e < B.NH) { r = Math.floor(e / B.C); c = e % B.C; return [...P(r, c), ...P(r, c + 1)]; } e -= B.NH; r = Math.floor(e / (B.C + 1)); c = e % (B.C + 1); return [...P(r, c), ...P(r + 1, c)]; }
@@ -936,10 +948,10 @@ function buildBg(g) {
 /* lúa vẽ sẵn 12 nhịp đung đưa, bờ và cọc vẽ sẵn một lớp: điện thoại không phải vẽ lại hàng nghìn nét mỗi khung hình */
 const NF = 12, RS = {}; let RK = '', LAY = null, LK = '';
 function riceS(o, f) { const q = Math.min(DPR, 2), key = Math.round(S * 10) + '|' + q; if (key !== RK) { for (const k in RS) { RS[k].width = RS[k].height = 1; delete RS[k]; } RK = key; } const id = o * NF + f; if (RS[id]) return RS[id]; const s = S * 0.86, cv = RS[id] = mkCanvas(s * q, s * q), g = cv.getContext('2d'); g.scale(q, q); ricePlants(g, o, s / 2, s / 2, s, 1, f / NF * TAU); return cv; }
-function layer(c) { const key = on.map((v, e) => v && born[e] <= 0 ? 1 : 0).join('') + last + '|' + LV + '|' + [OX, OY, S, DPR, W, H, flip].join(); const m = 14, w = CC * S + m * 2, h = CR * S + m * 2; if (key !== LK) { LK = key; LAY = LAY || mkCanvas(1, 1); LAY.width = Math.ceil(w * DPR); LAY.height = Math.ceil(h * DPR); const g = LAY.getContext('2d'); g.scale(DPR, DPR); g.translate(m - OX, m - OY); for (let e = 0; e < B.NE; e++) if (on[e] && born[e] <= 0) bank(g, e, 0.95); } c.drawImage(LAY, OX - m, OY - m, LAY.width / DPR, LAY.height / DPR); }
+function layer(c) { const key = on.map((v, e) => v && born[e] <= 0 ? 1 : 0).join('') + last + '|' + LV + '|' + [OX, OY, S, DPR, W, H, flip].join(); const m = 14, w = CC * S + m * 2, h = CR * S + m * 2; if (key !== LK) { LK = key; LAY = LAY || mkCanvas(1, 1); const lw = Math.ceil(w * DPR), lh = Math.ceil(h * DPR), g = LAY.getContext('2d'); if (LAY.width !== lw || LAY.height !== lh) { LAY.width = lw; LAY.height = lh; } g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, lw, lh); g.scale(DPR, DPR); g.translate(m - OX, m - OY); for (let e = 0; e < B.NE; e++) if (on[e] && born[e] <= 0) bank(g, e, 0.95); } c.drawImage(LAY, OX - m, OY - m, LAY.width / DPR, LAY.height / DPR); }
 function rice(c, k, t) {
   const o = own[k], [cx, cy] = cen(k), s = S * 0.86, G = ease(clamp(grow[k], 0, 1)); if (G >= 1) c.drawImage(riceS(o, Math.floor(((t * 1.8 / TAU + k * 0.17) % 1) * NF)), cx - s / 2, cy - s / 2, s, s); else ricePlants(c, o, cx, cy, s, G, t * 1.8 + k * 0.17 * TAU);
-  if (G > 0.6) { const e = names()[o][0], r = S * 0.2; c.fillStyle = o ? 'rgba(255,236,170,.92)' : 'rgba(230,250,205,.92)'; c.beginPath(); c.arc(cx, cy, r, 0, TAU); c.fill(); c.strokeStyle = o ? '#8d6710' : '#2e6b22'; c.lineWidth = 2; c.stroke(); txt(c, e, cx, cy + 1, r * 1.2, '#000'); }
+  if (G > 0.6) { const e = names()[o][0], r = S * 0.2; c.fillStyle = o ? 'rgba(255,236,170,.92)' : 'rgba(230,250,205,.92)'; c.beginPath(); c.arc(cx, cy, r, 0, TAU); c.fill(); c.strokeStyle = o ? '#8d6710' : '#2e6b22'; c.lineWidth = 2; c.stroke(); emo(c, e, cx, cy + 1, r * 1.2, r * 1.2); }
 }
 function ricePlants(c, o, cx, cy, s, G, ph) {
   c.save(); c.beginPath(); c.rect(cx - s / 2, cy - s / 2, s, s); c.clip(); const wg = c.createLinearGradient(cx, cy - s / 2, cx, cy + s / 2); if (o) { wg.addColorStop(0, '#d9a93a'); wg.addColorStop(1, '#a9771c'); } else { wg.addColorStop(0, '#6aa7a0'); wg.addColorStop(1, '#3f7d5c'); } c.globalAlpha = G; c.fillStyle = wg; c.fillRect(cx - s / 2, cy - s / 2, s, s); c.globalAlpha = 1;
@@ -951,16 +963,16 @@ function bank(c, e, a, col) { const [ax, ay, bx, by] = seg(e), hz = ay === by, w
   if (e === last) { c.strokeStyle = '#fff59d'; c.lineWidth = 2; roundRect(c, x, y, ww, hh, wd / 2); c.stroke(); } }
 function panel(c, k, t) {
   const p = STDG.pn[k], [em, nm] = names()[k], act = turn === k && !over, col = k ? '#ffe08a' : '#d5f0b0'; c.fillStyle = 'rgba(20,35,5,.4)'; roundRect(c, p.x + 3, p.y + 5, p.w, p.h, 16); c.fill(); c.fillStyle = col; roundRect(c, p.x, p.y, p.w, p.h, 16); c.fill(); c.lineWidth = act ? 5 : 2.5; c.strokeStyle = act ? (Math.sin(t * 5) > 0 ? '#ff6f00' : '#ffa726') : '#33491a'; c.stroke();
-  if (STDG.land) { txt(c, em, p.x + p.w / 2, p.y + 40, 44 + (act ? Math.sin(t * 5) * 3 : 0), '#000'); txt(c, nm, p.x + p.w / 2, p.y + 82, 20, '#26380f', { w: 800, max: p.w - 12 }); txt(c, '🌾 ' + sc[k], p.x + p.w / 2, p.y + 114, 32, '#26380f', { w: 800 }); txt(c, act ? (k && !two ? 'Đang nghĩ…' : 'Tới lượt!') : ' ', p.x + p.w / 2, p.y + 148, 16, '#a84300', { w: 800, max: p.w - 10 }); }
-  else { txt(c, em, p.x + 28, p.y + p.h / 2, 32, '#000'); txt(c, nm, p.x + 52, p.y + 19, 16, '#26380f', { w: 800, al: 'left', max: p.w - 100 }); txt(c, act ? (k && !two ? 'Đang nghĩ…' : 'Tới lượt!') : ' ', p.x + 52, p.y + 42, 14.5, '#a84300', { al: 'left', max: p.w - 100 }); txt(c, String(sc[k]), p.x + p.w - 24, p.y + p.h / 2 + 1, 30, '#26380f', { w: 800 }); }
+  if (STDG.land) { emo(c, em, p.x + p.w / 2, p.y + 40, 44 + (act ? Math.sin(t * 5) * 3 : 0), 47); txt(c, nm, p.x + p.w / 2, p.y + 82, 20, '#26380f', { w: 800, max: p.w - 12 }); txt(c, '🌾 ' + sc[k], p.x + p.w / 2, p.y + 114, 32, '#26380f', { w: 800 }); txt(c, act ? (k && !two ? 'Đang nghĩ…' : 'Tới lượt!') : ' ', p.x + p.w / 2, p.y + 148, 16, '#a84300', { w: 800, max: p.w - 10 }); }
+  else { emo(c, em, p.x + 28, p.y + p.h / 2, 32, 32); txt(c, nm, p.x + 52, p.y + 19, 16, '#26380f', { w: 800, al: 'left', max: p.w - 100 }); txt(c, act ? (k && !two ? 'Đang nghĩ…' : 'Tới lượt!') : ' ', p.x + 52, p.y + 42, 14.5, '#a84300', { al: 'left', max: p.w - 100 }); txt(c, String(sc[k]), p.x + p.w - 24, p.y + p.h / 2 + 1, 30, '#26380f', { w: 800 }); }
 }
 function draw(c, t) {
   if (!B) { c.fillStyle = '#7cb342'; c.fillRect(0, 0, W, H); return; } bgDraw(c, 'r' + LV + B.R + B.C, buildBg);
-  for (let k = 0; k < own.length; k++) { if (own[k] >= 0) rice(c, k, t); if (w8[k] === 2) { const [x, y] = cen(k), d = own[k] >= 0 ? S * 0.27 : 0; txt(c, '🌟', x + d, y - d, S * (d ? 0.22 : 0.34 + Math.sin(t * 3 + k) * 0.02), '#000'); } }
+  for (let k = 0; k < own.length; k++) { if (own[k] >= 0) rice(c, k, t); if (w8[k] === 2) { const [x, y] = cen(k), d = own[k] >= 0 ? S * 0.27 : 0; emo(c, '🌟', x + d, y - d, S * (d ? 0.22 : 0.34 + Math.sin(t * 3 + k) * 0.02), S * 0.36); } }
   c.setLineDash([5, 7]); c.strokeStyle = 'rgba(255,240,200,.42)'; c.lineWidth = 2; c.beginPath(); for (let e = 0; e < B.NE; e++) if (!on[e]) { const [ax, ay, bx, by] = seg(e); c.moveTo(ax, ay); c.lineTo(bx, by); } c.stroke(); c.setLineDash([]);
   if (hov >= 0 && mine()) bank(c, hov, 0.86, turn ? 'rgba(255,213,79,.85)' : 'rgba(197,235,130,.85)'); if (hintE >= 0) bank(c, hintE, 0.86, `rgba(255,235,59,${0.55 + Math.sin(t * 7) * 0.4})`);
   layer(c); for (let e = 0; e < B.NE; e++) if (on[e] && born[e] > 0) bank(c, e, 0.95 * ease(clamp(1.2 - born[e], 0.15, 1)));
-  for (let r = 0; r <= B.R; r++) for (let q = 0; q <= B.C; q++) { const [x, y] = P(r, q), s = Math.max(5, S * 0.075); c.fillStyle = 'rgba(20,10,0,.4)'; c.beginPath(); c.arc(x + 2, y + 3, s, 0, TAU); c.fill(); const g = c.createRadialGradient(x - s * 0.3, y - s * 0.3, 1, x, y, s); g.addColorStop(0, '#fff2c2'); g.addColorStop(1, '#b98f3e'); c.fillStyle = g; c.beginPath(); c.arc(x, y, s, 0, TAU); c.fill(); c.strokeStyle = '#5b3f12'; c.lineWidth = 1.5; c.stroke(); c.beginPath(); c.arc(x, y, s * 0.4, 0, TAU); c.stroke(); }
+  for (let r = 0; r <= B.R; r++) for (let q = 0; q <= B.C; q++) { const [x, y] = P(r, q); post(c, x, y); }
   panel(c, 0, t); panel(c, 1, t); stdTop(c);
 }
 const sfx = {
